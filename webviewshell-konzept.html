@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebViewShell: Das Konzept in Kürze</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f6f2ea; --paper2:#ece6d9; --ink:#1d2a2e; --muted:#5b6a6e;
+    --line:#cfc7b6; --accent:#c4421a; --teal:#1f6f6b; --tealbg:#dcebe8; --accbg:#f6ddd2;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.65 "IBM Plex Sans",system-ui,sans-serif}
+  h1,h2,h3{font-family:"Newsreader",Georgia,serif;font-weight:600;line-height:1.15;margin:0}
+  a{color:inherit}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 28px}
+  header.top{border-bottom:1px solid var(--line);padding:72px 0 56px}
+  .kicker{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:0 0 18px}
+  h1{font-size:clamp(38px,6vw,64px);max-width:15ch;letter-spacing:-.01em}
+  .lead{font-family:"Newsreader",Georgia,serif;font-size:clamp(20px,2.4vw,26px);line-height:1.45;max-width:46ch;color:#2d3d41;margin:26px 0 0}
+  .meta{margin-top:28px;font-size:14px;color:var(--muted)}
+  nav.toc{position:sticky;top:0;z-index:5;background:rgba(246,242,234,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+  nav.toc .wrap{display:flex;gap:22px;overflow-x:auto;padding-top:12px;padding-bottom:12px;font-size:14px;white-space:nowrap}
+  nav.toc a{text-decoration:none;color:var(--muted);padding-bottom:2px;border-bottom:2px solid transparent}
+  nav.toc a:hover,nav.toc a:focus-visible{color:var(--ink);border-color:var(--accent);outline:none}
+  section{padding:68px 0;border-bottom:1px solid var(--line)}
+  section:last-of-type{border-bottom:0}
+  .sec-head{display:grid;grid-template-columns:90px 1fr;gap:8px 24px;align-items:baseline;margin-bottom:30px}
+  .num{font-family:"Newsreader",serif;font-size:56px;color:var(--accent);line-height:1}
+  h2{font-size:clamp(28px,4vw,40px)}
+  .sec-head p{grid-column:2;margin:0;color:var(--muted);max-width:60ch}
+  p{max-width:68ch}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:36px}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line);background:#fbf9f4}
+  .pair div{padding:26px 28px}
+  .pair div+div{border-left:1px solid var(--line)}
+  .pair h3{font-size:22px;margin-bottom:8px}
+  .pair .tag{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:10px;font-weight:600}
+  .figure{background:#fbf9f4;border:1px solid var(--line);padding:22px 14px 12px;margin:10px 0 0}
+  .figure svg{width:100%;height:auto;display:block}
+  .figure figcaption{font-size:14px;color:var(--muted);padding:6px 10px 6px;max-width:80ch}
+  svg text{font-family:"IBM Plex Sans",sans-serif}
+  svg .serif{font-family:"Newsreader",serif}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border:1px solid var(--line);background:#fbf9f4}
+  .card{padding:24px 24px 26px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .card:nth-child(3n){border-right:0}
+  .card:nth-last-child(-n+3){border-bottom:0}
+  .card h3{font-size:21px;margin-bottom:6px}
+  .card .q{font-size:13px;color:var(--teal);font-weight:600;letter-spacing:.04em;margin-bottom:10px;display:block}
+  .card p{margin:0;font-size:15.5px;line-height:1.55}
+  .rules{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+  .rules li{display:grid;grid-template-columns:230px 1fr;gap:24px;padding:18px 0;border-bottom:1px solid var(--line)}
+  .rules strong{font-family:"Newsreader",serif;font-size:20px;font-weight:600}
+  .rules span{color:#32454a}
+  .scope{display:grid;grid-template-columns:1fr 1fr;gap:28px}
+  .scope h3{font-size:24px;margin-bottom:14px;padding-bottom:10px;border-bottom:3px solid var(--teal)}
+  .scope .later h3{border-color:var(--line)}
+  .scope ul{margin:0;padding-left:20px}
+  .scope li{margin:0 0 8px}
+  .steps{counter-reset:s;list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,1fr);gap:0;border:1px solid var(--line);background:#fbf9f4}
+  .steps li{counter-increment:s;padding:20px 18px 22px;border-right:1px solid var(--line);font-size:15px;line-height:1.5}
+  .steps li:last-child{border-right:0}
+  .steps li::before{content:"M" counter(s,decimal);display:block;font-family:"Newsreader",serif;font-size:26px;color:var(--accent);margin-bottom:6px}
+  .steps b{display:block;margin-bottom:4px;font-weight:600}
+  .callout{border-left:4px solid var(--accent);background:var(--accbg);padding:16px 22px;margin:28px 0 0;max-width:72ch}
+  .callout p{margin:0}
+  footer{padding:38px 0 70px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
+  @media (max-width:860px){
+    .two,.pair,.scope{grid-template-columns:1fr}
+    .pair div+div{border-left:0;border-top:1px solid var(--line)}
+    .cards{grid-template-columns:1fr 1fr}
+    .card:nth-child(3n){border-right:1px solid var(--line)}
+    .card:nth-child(2n){border-right:0}
+    .card:nth-last-child(-n+3){border-bottom:1px solid var(--line)}
+    .card:nth-last-child(-n+2){border-bottom:0}
+    .steps{grid-template-columns:1fr}
+    .steps li{border-right:0;border-bottom:1px solid var(--line)}
+    .steps li:last-child{border-bottom:0}
+    .rules li{grid-template-columns:1fr;gap:4px}
+    .sec-head{grid-template-columns:1fr}
+    .sec-head p{grid-column:1}
+  }
+  @media (max-width:560px){ .cards{grid-template-columns:1fr} .card{border-right:0!important;border-bottom:1px solid var(--line)!important} .card:last-child{border-bottom:0!important} body{font-size:16px} }
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  .flow-dash{stroke-dasharray:5 5;animation:dash 1.4s linear infinite}
+  @keyframes dash{to{stroke-dashoffset:-20}}
+  @media (prefers-reduced-motion:reduce){.flow-dash{animation:none}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <p class="kicker">Konzept in Kürze · Stand Spezifikation 0.5</p>
+    <h1>WebViewShell: ein Rahmen, viele unabhängige Module</h1>
+    <p class="lead">Eine App, die selbst nur den Rahmen liefert. Die eigentlichen Inhalte kommen als Web-Module von verschiedenen Teams und können jederzeit aktualisiert werden, ohne dass die App neu veröffentlicht werden muss.</p>
+    <p class="meta">Zielgruppe dieser Seite: alle, die verstehen wollen, was gebaut wird und warum. Keine Programmierkenntnisse nötig.</p>
+  </div>
+</header>
+
+<nav class="toc" aria-label="Inhalt">
+  <div class="wrap">
+    <a href="#idee">Die Idee</a>
+    <a href="#bild">Das Gesamtbild</a>
+    <a href="#leistungen">Was die Shell bietet</a>
+    <a href="#navigation">Navigation</a>
+    <a href="#regeln">Regeln und Sicherheit</a>
+    <a href="#umfang">Umfang</a>
+    <a href="#plan">Vorgehen</a>
+  </div>
+</nav>
+
+<main>
+
+<section id="idee">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="num">1</span>
+      <h2>Die Idee</h2>
+      <p>Ein Gebäude mit Mietern statt eines Hauses aus einem Guss.</p>
+    </div>
+    <div class="two">
+      <div>
+        <p>Stell dir ein Haus vor, in dem jede Etage von einem anderen Team betrieben wird. Das Haus selbst, also Eingang, Strom, Aufzug und Hausordnung, ist die <strong>Shell</strong>. Jede Etage ist ein <strong>Modul</strong>: eine kleine Web-Anwendung mit eigener Internetadresse.</p>
+        <p>Die Teams richten ihre Etage selbst ein und dürfen jederzeit umbauen. Das Haus muss dafür nicht geschlossen werden. Neue Version eines Moduls veröffentlicht: Sie erscheint beim nächsten Öffnen der App automatisch.</p>
+      </div>
+      <div>
+        <p>Heute ist das Ziel zunächst ein <strong>Machbarkeitsnachweis</strong>. Er soll zeigen, dass das Zusammenspiel funktioniert:</p>
+        <p>Zuerst entsteht eine Testplattform auf dem Mac, die alle Kernfunktionen von Anfang bis Ende zeigt, inklusive einer Entwickler-Konsole. Danach folgt ein schlankes Minimalprodukt für das iPhone.</p>
+        <p>Später sollen Android und Windows dazukommen. Deshalb ist die Sprache zwischen Modul und Shell bewusst plattformneutral gehalten.</p>
+      </div>
+    </div>
+    <div class="pair" style="margin-top:36px">
+      <div>
+        <div class="tag">Ohne Shell</div>
+        <h3>Jede Änderung wandert durch den App Store</h3>
+        <p style="margin:0">Jedes Team wartet auf Release-Termine der App. Kleine Korrekturen dauern Tage.</p>
+      </div>
+      <div>
+        <div class="tag">Mit Shell</div>
+        <h3>Module aktualisieren sich selbst</h3>
+        <p style="margin:0">Teams veröffentlichen ihre Web-Seite, die App zeigt sie beim nächsten Start. Die Shell kennt nur die Adresse.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="bild">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="num">2</span>
+      <h2>Das Gesamtbild</h2>
+      <p>Drei Ebenen: Module oben, Shell in der Mitte, das Gerät darunter.</p>
+    </div>
+    <figure class="figure">
+      <svg viewBox="0 0 960 600" role="img" aria-labelledby="t1 d1">
+        <title id="t1">Architektur der WebViewShell</title>
+        <desc id="d1">Oben drei Module, jedes in einem eigenen Fenster. Darunter die Shell mit sechs Diensten. Module sprechen nur mit der Shell, nie direkt miteinander. Ganz unten das Gerät.</desc>
+        <defs>
+          <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1d2a2e"/></marker>
+          <marker id="ahA" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#c4421a"/></marker>
+        </defs>
+
+        <text x="24" y="30" font-size="13" letter-spacing="1.6" fill="#5b6a6e" font-weight="600">EBENE 1 · MODULE DER PRODUKTTEAMS</text>
+        <!-- Module -->
+        <g>
+          <rect x="24" y="46" width="288" height="118" fill="#fbf9f4" stroke="#1d2a2e" stroke-width="1.5"/>
+          <rect x="24" y="46" width="288" height="26" fill="#1d2a2e"/>
+          <text x="38" y="64" font-size="13" fill="#f6f2ea" font-weight="600">Modul A · Tab 1</text>
+          <text x="38" y="96" class="serif" font-size="22" fill="#1d2a2e" font-weight="600">Eigene Web-Seite</text>
+          <text x="38" y="120" font-size="14" fill="#5b6a6e">Eigene Adresse, eigenes Team,</text>
+          <text x="38" y="140" font-size="14" fill="#5b6a6e">eigener Veröffentlichungstakt</text>
+        </g>
+        <g>
+          <rect x="336" y="46" width="288" height="118" fill="#fbf9f4" stroke="#1d2a2e" stroke-width="1.5"/>
+          <rect x="336" y="46" width="288" height="26" fill="#1d2a2e"/>
+          <text x="350" y="64" font-size="13" fill="#f6f2ea" font-weight="600">Modul B · Tab 2</text>
+          <text x="350" y="96" class="serif" font-size="22" fill="#1d2a2e" font-weight="600">Eigene Web-Seite</text>
+          <text x="350" y="120" font-size="14" fill="#5b6a6e">Behält ihren Zustand,</text>
+          <text x="350" y="140" font-size="14" fill="#5b6a6e">auch wenn sie nicht sichtbar ist</text>
+        </g>
+        <g>
+          <rect x="648" y="46" width="288" height="118" fill="#fbf9f4" stroke="#1d2a2e" stroke-width="1.5"/>
+          <rect x="648" y="46" width="288" height="26" fill="#1d2a2e"/>
+          <text x="662" y="64" font-size="13" fill="#f6f2ea" font-weight="600">Modul C · Tab 3 …</text>
+          <text x="662" y="96" class="serif" font-size="22" fill="#1d2a2e" font-weight="600">Beliebig viele</text>
+          <text x="662" y="120" font-size="14" fill="#5b6a6e">Die Anzahl der Tabs ist</text>
+          <text x="662" y="140" font-size="14" fill="#5b6a6e">nicht begrenzt</text>
+        </g>
+
+        <!-- Bruecke -->
+        <g stroke="#1d2a2e" stroke-width="1.8" fill="none">
+          <path d="M168 164 V232" marker-end="url(#ah)" marker-start="url(#ah)"/>
+          <path d="M480 164 V232" marker-end="url(#ah)" marker-start="url(#ah)"/>
+          <path d="M792 164 V232" marker-end="url(#ah)" marker-start="url(#ah)"/>
+        </g>
+        <rect x="190" y="188" width="76" height="22" fill="#f6f2ea"/>
+        <text x="228" y="204" font-size="12.5" fill="#1d2a2e" text-anchor="middle" font-weight="600">Brücke</text>
+        <rect x="502" y="188" width="76" height="22" fill="#f6f2ea"/>
+        <text x="540" y="204" font-size="12.5" fill="#1d2a2e" text-anchor="middle" font-weight="600">Brücke</text>
+        <rect x="814" y="188" width="76" height="22" fill="#f6f2ea"/>
+        <text x="852" y="204" font-size="12.5" fill="#1d2a2e" text-anchor="middle" font-weight="600">Brücke</text>
+
+        <!-- Shell -->
+        <text x="24" y="226" font-size="13" letter-spacing="1.6" fill="#5b6a6e" font-weight="600">EBENE 2 · DIE SHELL (NATIVE APP)</text>
+        <rect x="24" y="236" width="912" height="248" fill="#dcebe8" stroke="#1f6f6b" stroke-width="2"/>
+        <text x="44" y="268" class="serif" font-size="24" fill="#14504d" font-weight="600">Shell: Rahmen und gemeinsame Dienste</text>
+
+        <g font-size="14.5" fill="#1d2a2e">
+          <g>
+            <rect x="44" y="286" width="284" height="84" fill="#fbf9f4" stroke="#1f6f6b"/>
+            <text x="58" y="312" font-weight="600">Tabs und Anzeige</text>
+            <text x="58" y="334" fill="#5b6a6e" font-size="13.5">Zeigt die Module an. Tab-Leiste</text>
+            <text x="58" y="352" fill="#5b6a6e" font-size="13.5">oder unsichtbarer Container.</text>
+          </g>
+          <g>
+            <rect x="338" y="286" width="284" height="84" fill="#fbf9f4" stroke="#1f6f6b"/>
+            <text x="352" y="312" font-weight="600">Nachrichtenkanäle</text>
+            <text x="352" y="334" fill="#5b6a6e" font-size="13.5">Module rufen sich über die Shell</text>
+            <text x="352" y="352" fill="#5b6a6e" font-size="13.5">etwas zu, ohne sich zu kennen.</text>
+          </g>
+          <g>
+            <rect x="632" y="286" width="284" height="84" fill="#fbf9f4" stroke="#1f6f6b"/>
+            <text x="646" y="312" font-weight="600">Gemeinsamer Speicher</text>
+            <text x="646" y="334" fill="#5b6a6e" font-size="13.5">Merkt sich Werte, auch nach</text>
+            <text x="646" y="352" fill="#5b6a6e" font-size="13.5">einem Neustart der App.</text>
+          </g>
+          <g>
+            <rect x="44" y="384" width="284" height="84" fill="#fbf9f4" stroke="#c4421a" stroke-width="1.6"/>
+            <text x="58" y="410" font-weight="600" fill="#c4421a">Navigation (neu)</text>
+            <text x="58" y="432" fill="#5b6a6e" font-size="13.5">Modul A öffnet Modul B über einen</text>
+            <text x="58" y="450" fill="#5b6a6e" font-size="13.5">Namen. Dazu: „Zurück zum Start“.</text>
+          </g>
+          <g>
+            <rect x="338" y="384" width="284" height="84" fill="#fbf9f4" stroke="#1f6f6b"/>
+            <text x="352" y="410" font-weight="600">Protokoll</text>
+            <text x="352" y="432" fill="#5b6a6e" font-size="13.5">Hält fest, was in Modulen und</text>
+            <text x="352" y="450" fill="#5b6a6e" font-size="13.5">der Shell passiert (Fehlersuche).</text>
+          </g>
+          <g>
+            <rect x="632" y="384" width="284" height="84" fill="#fbf9f4" stroke="#1f6f6b"/>
+            <text x="646" y="410" font-weight="600">Messwerte</text>
+            <text x="646" y="432" fill="#5b6a6e" font-size="13.5">Ladezeiten und Speicherbedarf,</text>
+            <text x="646" y="450" fill="#5b6a6e" font-size="13.5">nur lokal, im Release aus.</text>
+          </g>
+        </g>
+
+        <path d="M480 484 V528" stroke="#1d2a2e" stroke-width="1.8" marker-end="url(#ah)"/>
+        <text x="24" y="522" font-size="13" letter-spacing="1.6" fill="#5b6a6e" font-weight="600">EBENE 3 · GERÄT</text>
+        <rect x="24" y="534" width="912" height="46" fill="#1d2a2e"/>
+        <text x="480" y="563" font-size="15.5" fill="#f6f2ea" text-anchor="middle">iPhone und iPad (Ziel) · Mac (Testplattform) · später Android und Windows</text>
+      </svg>
+      <figcaption>Module sprechen nie direkt miteinander und nie direkt mit dem Gerät. Alles läuft über die Shell. Das macht die Regeln durchsetzbar: Die Shell prüft jede Nachricht und weiß immer, von welchem Tab sie kommt.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section id="leistungen">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="num">3</span>
+      <h2>Was die Shell den Modulen bietet</h2>
+      <p>Sechs Dienste, jeweils mit einer Alltagsfrage dahinter.</p>
+    </div>
+    <div class="cards">
+      <article class="card"><span class="q">Wie zeigt sich ein Modul?</span><h3>Tabs</h3><p>Jedes Modul bekommt seinen eigenen Tab und bleibt beim Wechseln im Hintergrund erhalten. Die Tab-Leiste lässt sich ausblenden. Dann ist die Shell nur ein unsichtbarer Container, der Wechsel passiert per Navigation.</p></article>
+      <article class="card"><span class="q">Wie sagt ein Modul etwas weiter?</span><h3>Nachrichtenkanäle</h3><p>Wie ein Schwarzes Brett mit Themen: Wer ein Thema abonniert, bekommt neue Nachrichten. Wer nicht gerade zuschaut, verpasst sie. Eigene Nachrichten kommen standardmäßig nicht zurück. Die Shell selbst sendet auch, etwa beim Tabwechsel.</p></article>
+      <article class="card"><span class="q">Wo merkt man sich etwas?</span><h3>Gemeinsamer Speicher</h3><p>Ein Schlüssel-Wert-Speicher für alle Module. Er überlebt App-Neustarts. Es gibt Obergrenzen (5 MB gesamt, 1.000 Einträge), damit kein Modul alles belegt. Änderungen anderer Module werden gemeldet.</p></article>
+      <article class="card"><span class="q">Wie kommt man von A nach B?</span><h3>Navigation</h3><p>Ein Modul öffnet ein anderes über einen festen Namen wie „profile“ und kann Daten mitgeben. Zusätzlich bringt „Home“ jederzeit zurück zum Start-Tab. Details im nächsten Abschnitt.</p></article>
+      <article class="card"><span class="q">Was ist passiert?</span><h3>Protokoll</h3><p>Module und Shell schreiben in ein gemeinsames Logbuch. Fehler in Modulen werden auf Wunsch mitgeschrieben. Im Entwicklungsbetrieb ist es live in der Entwickler-Konsole sichtbar.</p></article>
+      <article class="card"><span class="q">Wie schnell ist es?</span><h3>Messwerte</h3><p>Start- und Ladezeiten, Speicherverbrauch und Reaktionszeit der Verbindung werden lokal gemessen. Nichts verlässt das Gerät. Im Release ist die Messung standardmäßig aus.</p></article>
+    </div>
+  </div>
+</section>
+
+<section id="navigation">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="num">4</span>
+      <h2>Navigation zwischen Modulen</h2>
+      <p>Neu in Version 0.5. Das aufrufende Modul kennt weder die Tab-Struktur noch die Adresse des Ziels.</p>
+    </div>
+    <p>Der Kern: Module sagen nicht „öffne Tab 3“, sondern „öffne die Route <em>profile</em>“. Welcher Tab dahinter steckt, steht in einer eigenen Routen-Datei, die nur die Shell kennt. Die Shell kann Tabs umbauen, ohne dass ein Modul angepasst werden muss.</p>
+
+    <figure class="figure">
+      <svg viewBox="0 0 960 330" role="img" aria-labelledby="t2 d2">
+        <title id="t2">Ablauf einer Navigation</title>
+        <desc id="d2">Modul A fordert die Route profile an. Die Shell prüft, aktiviert den Ziel-Tab und legt die Daten bereit. Modul B holt sich die Daten ab.</desc>
+        <defs>
+          <marker id="b1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c4421a"/></marker>
+        </defs>
+
+        <!-- Modul A -->
+        <rect x="20" y="70" width="240" height="170" fill="#fbf9f4" stroke="#1d2a2e" stroke-width="1.5"/>
+        <rect x="20" y="70" width="240" height="26" fill="#1d2a2e"/>
+        <text x="34" y="88" font-size="13" fill="#f6f2ea" font-weight="600">Modul A (Aufrufer)</text>
+        <text x="34" y="128" class="serif" font-size="20" fill="#1d2a2e" font-weight="600">„Öffne profile“</text>
+        <text x="34" y="156" font-size="14" fill="#5b6a6e">mit Daten: Abschnitt</text>
+        <text x="34" y="176" font-size="14" fill="#5b6a6e">„Zahlungsarten“ und</text>
+        <text x="34" y="196" font-size="14" fill="#5b6a6e">Sprungmarke (Anker)</text>
+
+        <!-- Shell -->
+        <rect x="360" y="40" width="240" height="230" fill="#dcebe8" stroke="#1f6f6b" stroke-width="2"/>
+        <text x="480" y="70" text-anchor="middle" class="serif" font-size="22" fill="#14504d" font-weight="600">Shell</text>
+        <g font-size="14" fill="#1d2a2e">
+          <circle cx="384" cy="102" r="11" fill="#1f6f6b"/><text x="384" y="107" font-size="12" fill="#fff" text-anchor="middle" font-weight="600">1</text>
+          <text x="404" y="107">Route bekannt?</text>
+          <circle cx="384" cy="140" r="11" fill="#1f6f6b"/><text x="384" y="145" font-size="12" fill="#fff" text-anchor="middle" font-weight="600">2</text>
+          <text x="404" y="145">Darf Modul A das?</text>
+          <circle cx="384" cy="178" r="11" fill="#1f6f6b"/><text x="384" y="183" font-size="12" fill="#fff" text-anchor="middle" font-weight="600">3</text>
+          <text x="404" y="183">Daten prüfen, Größe</text>
+          <circle cx="384" cy="216" r="11" fill="#c4421a"/><text x="384" y="221" font-size="12" fill="#fff" text-anchor="middle" font-weight="600">4</text>
+          <text x="404" y="221">Daten bereitlegen und</text>
+          <text x="404" y="239">Ziel-Tab nach vorn holen</text>
+        </g>
+
+        <!-- Modul B -->
+        <rect x="700" y="70" width="240" height="170" fill="#fbf9f4" stroke="#1d2a2e" stroke-width="1.5"/>
+        <rect x="700" y="70" width="240" height="26" fill="#1d2a2e"/>
+        <text x="714" y="88" font-size="13" fill="#f6f2ea" font-weight="600">Modul B (Ziel, „profile“)</text>
+        <text x="714" y="128" class="serif" font-size="20" fill="#1d2a2e" font-weight="600">Holt die Daten ab</text>
+        <text x="714" y="156" font-size="14" fill="#5b6a6e">zeigt den Abschnitt</text>
+        <text x="714" y="176" font-size="14" fill="#5b6a6e">„Zahlungsarten“ und</text>
+        <text x="714" y="196" font-size="14" fill="#5b6a6e">scrollt selbst zum Anker</text>
+
+        <path class="flow-dash" d="M262 155 H358" stroke="#c4421a" stroke-width="2.4" fill="none" marker-end="url(#b1)"/>
+        <path class="flow-dash" d="M602 155 H698" stroke="#c4421a" stroke-width="2.4" fill="none" marker-end="url(#b1)"/>
+        <text x="310" y="143" font-size="12.5" fill="#c4421a" text-anchor="middle" font-weight="600">Anfrage</text>
+        <text x="650" y="143" font-size="12.5" fill="#c4421a" text-anchor="middle" font-weight="600">Daten</text>
+
+        <!-- Notiz Kontext -->
+        <rect x="360" y="286" width="240" height="30" fill="none"/>
+        <text x="480" y="300" font-size="13.5" fill="#5b6a6e" text-anchor="middle">Die Daten liegen sicher in der Shell, bis sie abgeholt sind</text>
+        <text x="480" y="318" font-size="13.5" fill="#5b6a6e" text-anchor="middle">(höchstens 5 Minuten, überlebt ein Neuladen des Ziels)</text>
+      </svg>
+      <figcaption>Warum die Shell die Daten aufbewahrt: Das Ziel kann gerade noch laden oder sich neu laden. Eine Nachricht auf einem Kanal wäre dann verloren. Die Shell hält die Navigation fest, bis das Ziel bereit ist.</figcaption>
+    </figure>
+
+    <div class="pair" style="margin-top:34px">
+      <div>
+        <div class="tag">Beispiel 1</div>
+        <h3>Profil öffnen und zu einem Abschnitt springen</h3>
+        <p style="margin:0">Ein Modul öffnet „profile“ und gibt den Abschnitt „Zahlungsarten“ mit. Das Profilmodul lädt seine Daten und scrollt dann selbst zur richtigen Stelle. Die Shell fasst den Inhalt des Moduls nie an.</p>
+      </div>
+      <div>
+        <div class="tag">Beispiel 2</div>
+        <h3>Zurück zum Start</h3>
+        <p style="margin:0">Mit „Home“ landet man von überall im Start-Tab. Ohne Parameter, ohne Neuladen. Das funktioniert auch, wenn die Tab-Leiste ausgeblendet ist.</p>
+      </div>
+    </div>
+    <div class="callout"><p><strong>Bewusst nicht dabei:</strong> Ein Login als Fenster über dem Modul und die Rückgabe eines Ergebnisses an das aufrufende Modul. Beides kann später ergänzt werden, sobald konkrete Abläufe es erfordern.</p></div>
+  </div>
+</section>
+
+<section id="regeln">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="num">5</span>
+      <h2>Regeln und Sicherheit</h2>
+      <p>Wenige feste Grundsätze, die die Shell durchsetzt.</p>
+    </div>
+    <ul class="rules">
+      <li><strong>Verschlüsselte Verbindung</strong><span>Module müssen über HTTPS laden. Ausnahme nur in Entwicklungsversionen für den eigenen Rechner.</span></li>
+      <li><strong>Absender wird nicht geglaubt</strong><span>Die Shell weiß selbst, aus welchem Tab eine Nachricht kommt. Ein Modul kann sich nicht als anderes ausgeben.</span></li>
+      <li><strong>Fremde Seiten bleiben draußen</strong><span>Verlinkt ein Modul auf eine fremde Domain, öffnet sich der Browser. Fremde Inhalte bekommen nie Zugang zur Shell.</span></li>
+      <li><strong>Reservierte Kanäle</strong><span>Systemereignisse der Shell, etwa „Tab gewechselt“, kann nur die Shell senden. Module dürfen sie nur lesen.</span></li>
+      <li><strong>Grenzen für alle</strong><span>Größenlimits für Nachrichten, Speicher, Protokolleinträge und Navigationsdaten. Ein fehlerhaftes Modul kann die anderen nicht ausbremsen.</span></li>
+      <li><strong>Keine Geheimnisse in Navigationsdaten</strong><span>Zugangsdaten gehören nicht in die Übergabe von Modul zu Modul. Die Daten werden auch nicht ins Protokoll geschrieben.</span></li>
+      <li><strong>Berechtigung pro Route</strong><span>Eine Route kann auf bestimmte Module beschränkt werden. Ohne Einschränkung darf jedes Modul sie nutzen.</span></li>
+    </ul>
+    <div class="callout"><p><strong>Hinweis zum Datenschutz:</strong> Die Frage, was geloggt und gespeichert werden darf, ist noch offen. Aktuell ist es eine Testplattform ohne Einschränkung, Protokolle werden 7 Tage aufbewahrt.</p></div>
+  </div>
+</section>
+
+<section id="umfang">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="num">6</span>
+      <h2>Umfang: was jetzt kommt, was später</h2>
+      <p>Der Machbarkeitsnachweis bleibt bewusst schmal.</p>
+    </div>
+    <div class="scope">
+      <div class="now">
+        <h3>Jetzt enthalten</h3>
+        <ul>
+          <li>Native Shell für Mac und iPhone mit gemeinsamem Code</li>
+          <li>Tabs, fest in einer Konfigurationsdatei eingestellt</li>
+          <li>Tab-Leiste wahlweise sichtbar oder ausgeblendet</li>
+          <li>Nachrichtenkanäle, gemeinsamer Speicher, Protokoll</li>
+          <li>Navigation über Routen und „Home“</li>
+          <li>Lokale Messwerte zu Lade- und Speicherverhalten</li>
+          <li>Zwei Demo-Module und Hilfen für Entwicklerteams</li>
+          <li>Entwickler-Konsole auf dem Mac</li>
+        </ul>
+      </div>
+      <div class="later">
+        <h3>Bewusst nicht enthalten</h3>
+        <ul>
+          <li>Android und Windows (nur vorbereitet)</li>
+          <li>Konfiguration über das Internet, Feature-Schalter, A/B-Tests</li>
+          <li>Anmeldung und Weitergabe von Zugangsdaten</li>
+          <li>Offline-Betrieb und Vorabladen von Modulen</li>
+          <li>Push-Mitteilungen und Deep Links</li>
+          <li>Native Funktionen wie Kamera oder Teilen-Menü</li>
+          <li>Übertragung der Messwerte an ein Backend</li>
+          <li>Login als Fenster, Rückgabe von Ergebnissen</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="plan">
+  <div class="wrap">
+    <div class="sec-head">
+      <span class="num">7</span>
+      <h2>Vorgehen in Etappen</h2>
+      <p>Jede Etappe endet mit einem lauffähigen Stand und grünen Tests.</p>
+    </div>
+    <ol class="steps">
+      <li><b>Gerüst</b>Projekt aufsetzen, Grundbausteine</li>
+      <li><b>Mac: Tabs, Protokoll, Speicher</b>Erste lauffähige Testplattform</li>
+      <li><b>Kanäle und Konsole</b>Nachrichten, Entwickler-Konsole</li>
+      <li><b>Messwerte und Navigation</b>Telemetrie, Routen, „Home“</li>
+      <li><b>iPhone und Hilfen</b>iOS-Version, Entwickler-Hilfen für Teams</li>
+    </ol>
+    <p style="margin-top:22px;color:var(--muted);font-size:15px">Etappe 4 fasst die Meilensteine M2a und M2b der Spezifikation zusammen. Ein optionaler Meilenstein mit Angular-Demo und Leistungsmessung folgt zuletzt.</p>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">Zusammenfassung der WebViewShell-Spezifikation, Version 0.5 (Entwurf). Maßgeblich bleibt die vollständige Spezifikation.</div>
+</footer>
+
+</body>
+</html>
