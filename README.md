@@ -4,6 +4,13 @@ Promo-Material für **KARLA**, einen Demonstrator für eine Carsharing-App. KARL
 
 Mehr dazu in [KARLA.md](KARLA.md).
 
+## Online ansehen
+
+Die HTML-Seiten sind über GitHub Pages direkt im Browser erreichbar:
+
+- [Slideshow der Kundenreise](https://mjohannp.github.io/KARLA-Promo/Slideshow/slideshow.html)
+- [Kurzkonzept WebViewShell](https://mjohannp.github.io/KARLA-Promo/webviewshell-konzept.html)
+
 ## Inhalt
 
 | Datei / Ordner | Beschreibung |
@@ -18,7 +25,9 @@ Mehr dazu in [KARLA.md](KARLA.md).
 
 ## Slideshow ansehen
 
-Die Slideshow ist eine einzelne HTML-Datei ohne Abhängigkeiten. Einfach im Browser öffnen:
+Online unter [mjohannp.github.io/KARLA-Promo/Slideshow/slideshow.html](https://mjohannp.github.io/KARLA-Promo/Slideshow/slideshow.html).
+
+Die Slideshow ist eine einzelne HTML-Datei ohne Abhängigkeiten und lässt sich auch lokal im Browser öffnen:
 
 ```sh
 open Slideshow/slideshow.html
