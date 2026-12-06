@@ -10,6 +10,7 @@ Die HTML-Seiten sind über GitHub Pages direkt im Browser erreichbar:
 
 - [Slideshow der Kundenreise](https://mjohannp.github.io/KARLA-Promo/Slideshow/slideshow.html)
 - [Kurzkonzept WebViewShell](https://mjohannp.github.io/KARLA-Promo/webviewshell-konzept.html)
+- [Navigationsstruktur](https://mjohannp.github.io/KARLA-Promo/navigationsstruktur.html)
 
 ## Inhalt
 
@@ -17,7 +18,8 @@ Die HTML-Seiten sind über GitHub Pages direkt im Browser erreichbar:
 | --- | --- |
 | [KARLA.md](KARLA.md) | Überblick über KARLA, die Demo-Kundenreise und die Design-Entscheidungen |
 | [webviewshell-konzept.html](webviewshell-konzept.html) | Kurzkonzept zum WebViewShell-Ansatz (ein Rahmen, viele unabhängige Module) |
-| [navigationsstruktur.png](navigationsstruktur.png) | Grafik der Navigationsstruktur |
+| [navigationsstruktur.png](navigationsstruktur.png) | Grafik der Navigationsstruktur (Stand: `navigationsstruktur.md` im KARLA-App-Repo) |
+| [navigationsstruktur.html](navigationsstruktur.html) | Quelle der Grafik als HTML/SVG, daraus wird das PNG erzeugt |
 | [Entwickler-Konsole-Log.png](Entwickler-Konsole-Log.png) | Entwickler-Konsole, Ansicht „Logs“: Navigationen, Ladevorgänge und Ansichtswechsel der Bereiche live neben der App |
 | [Entwickler-Konsole-Telemetrie.png](Entwickler-Konsole-Telemetrie.png) | Entwickler-Konsole, Ansicht „Performance“: Startzeiten, Ladezeiten pro Bereich, Speicherverbrauch und Antwortzeiten des Nachrichtenkanals |
 | [Slideshow/](Slideshow/) | Screenshots der Kundenreise, chronologisch benannt (`01.png` bis `17.png`), jeweils auf 50 % verkleinert |

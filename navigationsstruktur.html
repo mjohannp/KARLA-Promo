@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KARLA: Navigationsstruktur</title>
+<style>
+  html, body { margin: 0; background: #ffffff; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Inter", "Helvetica Neue", Arial, sans-serif; color: #2b2520; }
+  svg { display: block; width: 100%; height: auto; max-width: 1800px; }
+  .title { font-size: 30px; font-weight: 700; fill: #2b2520; }
+  .subtitle { font-size: 15px; fill: #6b6158; }
+  .lane-name { font-size: 20px; font-weight: 700; fill: #2b2520; }
+  .lane-tab { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 13px; fill: #6b6158; }
+  .node-name { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 17px; font-weight: 700; fill: #2b2520; }
+  .node-desc { font-size: 12.5px; fill: #6b6158; }
+  .edge { fill: none; stroke: #5a5047; stroke-width: 1.8; }
+  .label-bg { fill: #ffffff; stroke: #ddd5cc; stroke-width: 1; }
+  .label { font-size: 12.5px; fill: #2b2520; }
+  .ret-bg { fill: #ffffff; stroke: #8a7e73; stroke-width: 1.2; stroke-dasharray: 4 3; }
+  .ret { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 12px; fill: #2b2520; }
+  .note { font-size: 13.5px; fill: #4a4139; }
+  .note-mono { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<svg id="diagram" viewBox="0 0 1800 1470" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="t d">
+  <title id="t">KARLA: Navigationsstruktur</title>
+  <desc id="d">Ansichten der sechs Fachbereiche und der Shell mit ihren Übergängen, Stand navigationsstruktur.md</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#5a5047"/>
+    </marker>
+  </defs>
+</svg>
+
+<script>
+(function () {
+  "use strict";
+  var NS = "http://www.w3.org/2000/svg";
+  var svg = document.getElementById("diagram");
+
+  function el(name, attrs, parent, text) {
+    var e = document.createElementNS(NS, name);
+    for (var k in attrs) { e.setAttribute(k, attrs[k]); }
+    if (text !== undefined) { e.textContent = text; }
+    (parent || svg).appendChild(e);
+    return e;
+  }
+
+  // Raster
+  var COL = { c1: 360, c2: 630, c3: 900, c4: 1170, c5: 1440, c6: 1660 };
+  var LANE_TOP = 120, LANE_H = 160, LANE_GAP = 10;
+  var NODE_W = 190, NODE_H = 52;
+
+  var lanes = [
+    { id: "shell",    name: "Shell",    tab: "App-Rahmen",   fill: "#f2f0ec", dashed: true },
+    { id: "home",     name: "Home",     tab: "Tab home",     fill: "#f3ebe3" },
+    { id: "contract", name: "Contract", tab: "Tab contract", fill: "#e8ecf0" },
+    { id: "finance",  name: "Finance",  tab: "Tab finance",  fill: "#e8eee6" },
+    { id: "booking",  name: "Booking",  tab: "Tab booking",  fill: "#f3ebe3" },
+    { id: "ride",     name: "Ride",     tab: "Tab ride",     fill: "#ebe9f1" },
+    { id: "fleet",    name: "Fleet",    tab: "Tab fleet",    fill: "#f1e6e6" }
+  ];
+  var CY = {};
+  lanes.forEach(function (l, i) { CY[l.id] = LANE_TOP + i * (LANE_H + LANE_GAP) + LANE_H / 2; });
+
+  var nodes = {
+    logout:         { lane: "shell",    col: "c2", desc: "Sitzung beenden", dashed: true },
+    welcome:        { lane: "home",     col: "c1", desc: "Hero, Logo, Slogan, Wer sind wir" },
+    faq:            { lane: "home",     col: "c2", desc: "Häufige Fragen" },
+    logged_in:      { lane: "home",     col: "c3", desc: "Startseite angemeldet" },
+    register:       { lane: "contract", col: "c1", desc: "Registrierung" },
+    login:          { lane: "contract", col: "c2", desc: "Login-Dialog" },
+    profile:        { lane: "contract", col: "c5", desc: "Profildaten" },
+    history:        { lane: "finance",  col: "c6", desc: "Vergangene Fahrten, Abrechnung" },
+    "new":          { lane: "booking",  col: "c4", desc: "Karte, Buchung" },
+    pre_ride:       { lane: "ride",     col: "c3", desc: "Anstehende oder laufende Fahrt" },
+    riding:         { lane: "ride",     col: "c4", desc: "Öffnen, Pausieren" },
+    post_ride:      { lane: "ride",     col: "c5", desc: "Fahrtende (Inhalt offen)" },
+    damage_control: { lane: "fleet",    col: "c3", desc: "Schäden ansehen, melden" }
+  };
+  for (var key in nodes) {
+    var n = nodes[key];
+    n.x = COL[n.col]; n.y = CY[n.lane];
+    n.l = n.x - NODE_W / 2; n.r = n.x + NODE_W / 2;
+    n.t = n.y - NODE_H / 2; n.b = n.y + NODE_H / 2;
+  }
+  var N = nodes;
+
+  // Kopf
+  el("text", { x: 40, y: 58, "class": "title" }, svg, "KARLA: Navigationsstruktur");
+  el("text", { x: 40, y: 88, "class": "subtitle" }, svg,
+     "Je Zeile ein Team bzw. Tab, je Kasten eine Ansicht. Notation tab(\"ansicht\"). Pfeile zeigen Übergänge.");
+
+  // Bahnen
+  lanes.forEach(function (l) {
+    var top = CY[l.id] - LANE_H / 2;
+    var attrs = { x: 30, y: top, width: 1740, height: LANE_H, rx: 14, fill: l.fill, stroke: "#ddd5cc", "stroke-width": 1 };
+    if (l.dashed) { attrs["stroke-dasharray"] = "6 5"; attrs.stroke = "#c9c0b6"; }
+    el("rect", attrs);
+    el("text", { x: 60, y: CY[l.id] - 4, "class": "lane-name" }, svg, l.name);
+    el("text", { x: 60, y: CY[l.id] + 20, "class": "lane-tab" }, svg, l.tab);
+  });
+
+  var edgeLayer = el("g", {});
+  var nodeLayer = el("g", {});
+  var labelLayer = el("g", {});
+
+  // Kästen
+  Object.keys(nodes).forEach(function (k) {
+    var n = nodes[k];
+    var attrs = { x: n.l, y: n.t, width: NODE_W, height: NODE_H, rx: 9, fill: "#ffffff", stroke: "#5a5047", "stroke-width": 1.6 };
+    if (n.dashed) { attrs["stroke-dasharray"] = "6 4"; attrs.stroke = "#8a7e73"; }
+    el("rect", attrs, nodeLayer);
+    el("text", { x: n.x, y: n.y - 4, "text-anchor": "middle", "class": "node-name" }, nodeLayer, k);
+    el("text", { x: n.x, y: n.y + 16, "text-anchor": "middle", "class": "node-desc" }, nodeLayer, n.desc);
+  });
+
+  function label(x, y, text, anchor) {
+    var g = el("g", {}, labelLayer);
+    var t = el("text", { x: x, y: y + 4, "text-anchor": anchor || "middle", "class": "label" }, g, text);
+    var bb = t.getBBox();
+    var bg = el("rect", { x: bb.x - 8, y: bb.y - 4, width: bb.width + 16, height: bb.height + 8, rx: 6, "class": "label-bg" });
+    g.insertBefore(bg, t);
+  }
+
+  function edge(points, text, lx, ly, anchor) {
+    var d = "M" + points.map(function (p) { return p[0] + "," + p[1]; }).join(" L");
+    el("path", { d: d, "class": "edge", "marker-end": "url(#arrow)" }, edgeLayer);
+    if (text) { label(lx, ly, text, anchor); }
+  }
+
+  // Rücksprung home("*"): kurzer Pfeil auf ein gestricheltes Ziel-Etikett
+  function ret(from, to, text) {
+    edge([from, to]);
+    var g = el("g", {}, labelLayer);
+    var t = el("text", { x: 0, y: 0, "class": "ret" }, g, text || "home(\"*\")");
+    var bb = t.getBBox();
+    var w = bb.width + 18, h = 24;
+    var dx = to[0] - from[0], dy = to[1] - from[1];
+    var cx = to[0] + (dx > 0 ? w / 2 : dx < 0 ? -w / 2 : 0);
+    var cy = to[1] + (dy > 0 ? h / 2 : dy < 0 ? -h / 2 : 0);
+    t.setAttribute("x", cx); t.setAttribute("y", cy + 4); t.setAttribute("text-anchor", "middle");
+    var bg = el("rect", { x: cx - w / 2, y: cy - h / 2, width: w, height: h, rx: 12, "class": "ret-bg" });
+    g.insertBefore(bg, t);
+  }
+
+  var BAND = (CY.home + CY.contract) / 2; // Höhe der Etiketten zwischen Home und Contract
+
+  // Shell
+  edge([[N.logged_in.x, N.logged_in.t], [N.logged_in.x, CY.shell], [N.logout.r, CY.shell]],
+       "Abmelden", N.logged_in.x, CY.home - 62);
+  edge([[N.logout.l, CY.shell], [N.welcome.x, CY.shell], [N.welcome.x, N.welcome.t]]);
+
+  // Home
+  edge([[N.welcome.r, N.welcome.y], [N.faq.l, N.faq.y]], "FAQ", (N.welcome.r + N.faq.l) / 2, N.welcome.y);
+  edge([[N.logged_in.l, N.logged_in.y], [N.faq.r, N.faq.y]], "FAQ", (N.logged_in.l + N.faq.r) / 2, N.faq.y);
+  ret([N.faq.x, N.faq.t], [N.faq.x, N.faq.t - 22]);
+
+  // Home nach Contract
+  edge([[N.welcome.x, N.welcome.b], [N.welcome.x, N.register.t]], "Kunde werden", N.welcome.x, BAND);
+  edge([[N.welcome.r - 25, N.welcome.b], [N.login.l + 40, N.login.t]], "Login",
+       (N.welcome.r - 25 + N.login.l + 40) / 2, BAND);
+  edge([[N.register.r, N.register.y], [N.login.l, N.login.y]], "Ende", (N.register.r + N.login.l) / 2, N.login.y);
+  edge([[N.login.r - 40, N.login.t], [N.logged_in.l + 50, N.logged_in.b]], "Login erfolgreich",
+       (N.login.r - 40 + N.logged_in.l + 50) / 2, BAND);
+
+  // logged_in nach rechts: drei parallele Ausgänge ohne Kreuzung
+  var lr = N.logged_in.r, ly = N.logged_in.y;
+  edge([[lr, ly - 14], [N.history.x + 45, ly - 14], [N.history.x + 45, N.history.t]],
+       "Vergangene Fahrten", N.history.x + 45, BAND);
+  edge([[lr, ly], [N.profile.x, ly], [N.profile.x, N.profile.t]],
+       "Profil bearbeiten", N.profile.x, BAND);
+  edge([[lr, ly + 14], [N["new"].x, ly + 14], [N["new"].x, N["new"].t]],
+       "Neue Buchung", N["new"].x, BAND);
+
+  // logged_in direkt zur Fahrt
+  edge([[N.logged_in.x, N.logged_in.b], [N.logged_in.x, N.pre_ride.t]],
+       "laufende/anstehende Buchung", N.logged_in.x, (CY.finance + CY.booking) / 2);
+
+  // Contract und Finance: Rücksprung
+  ret([N.profile.r, N.profile.y], [N.profile.r + 26, N.profile.y]);
+  ret([N.history.l, N.history.y], [N.history.l - 26, N.history.y]);
+
+  // Booking nach Ride
+  var bx = N.pre_ride.x + 60;
+  edge([[N["new"].l, N["new"].y], [bx, N["new"].y], [bx, N.pre_ride.t]],
+       "Buchung bestätigt", bx, (CY.booking + CY.ride) / 2);
+
+  // Ride
+  edge([[N.pre_ride.r, N.pre_ride.y], [N.riding.l, N.riding.y]], "Fahrt antreten",
+       (N.pre_ride.r + N.riding.l) / 2, N.riding.y - 22);
+  edge([[N.riding.r, N.riding.y], [N.post_ride.l, N.post_ride.y]], "Ende",
+       (N.riding.r + N.post_ride.l) / 2, N.post_ride.y);
+  ret([N.post_ride.r, N.post_ride.y], [N.post_ride.r + 26, N.post_ride.y]);
+
+  // Ride und Fleet
+  var mid = (CY.ride + CY.fleet) / 2;
+  edge([[N.pre_ride.x + 40, N.pre_ride.b], [N.damage_control.x + 40, N.damage_control.t]],
+       "Schadenkontrolle", N.pre_ride.x + 58, mid, "start");
+  edge([[N.damage_control.x - 40, N.damage_control.t], [N.pre_ride.x - 40, N.pre_ride.b]],
+       "Ende", N.pre_ride.x - 58, mid, "end");
+
+  // Fußnoten
+  var fy = CY.fleet + LANE_H / 2 + 48;
+  var legendRet = el("g", {});
+  el("rect", { x: 40, y: fy - 16, width: 84, height: 24, rx: 12, "class": "ret-bg" }, legendRet);
+  el("text", { x: 82, y: fy, "text-anchor": "middle", "class": "ret" }, legendRet, "home(\"*\")");
+  el("text", { x: 138, y: fy, "class": "note" }, svg,
+     "Rücksprung in die zuletzt aktive Ansicht von home, also welcome (abgemeldet) oder logged_in (angemeldet).");
+  el("text", { x: 40, y: fy + 34, "class": "note" }, svg,
+     "Gestrichelt: Aktion der Shell, keine eigene Ansicht. Nach logout geht es immer zu home(\"welcome\").");
+  el("text", { x: 40, y: fy + 62, "class": "note" }, svg,
+     "Offen (bewusst nicht definiert): Inhalt von ride(\"post_ride\").");
+  el("text", { x: 1760, y: fy + 62, "text-anchor": "end", "class": "note", fill: "#8a7e73" }, svg,
+     "Quelle: KARLA-App/navigationsstruktur.md");
+})();
+</script>
+</body>
+</html>
