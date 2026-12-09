@@ -51,3 +51,12 @@ Die Entwickler-Konsole läuft als eigenes Fenster neben der App und macht sichtb
 ## Hinweis
 
 KARLA ist ein Demonstrator, kein Produkt. Es gibt keine echte Anmeldung, alle Daten sind Beispieldaten.
+
+## Autor
+
+Michael Johannhanwahr
+- GitHub: https://github.com/mjohannp
+- LinkedIn: https://www.linkedin.com/in/michael-johannhanwahr-08a07a404/
+- E-Mail: mj123@web.de
+
+Entwickelt mit Unterstützung von KI: Claude Opus 5.5 (Anthropic)
